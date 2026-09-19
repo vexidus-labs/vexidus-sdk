@@ -37,7 +37,7 @@ Vexidus is a high-performance L1 blockchain secured by a production BFT consensu
 |----------|------|
 | CPU | 6 cores, dedicated |
 | RAM | 16 GB |
-| Storage | 200 GB NVMe SSD |
+| Storage | 200 GB NVMe SSD -- **~38 GB must be free at first start** for the snapshot restore (archive + extracted state; the archive is deleted afterwards) |
 | Network | 100 Mbps, static IP |
 | OS | Ubuntu 22.04+ / Debian 12+ (x86_64) |
 
@@ -64,12 +64,16 @@ Vexidus is a high-performance L1 blockchain secured by a production BFT consensu
 ## Quick Install
 
 ```bash
-curl -sSf https://vexidus.io/install-validator.sh | bash
+curl -sSf https://vexidus.io/releases/install-validator.sh | bash
 ```
 
-This downloads the pre-built binary, sets up VexVisor (upgrade manager), genesis files, system user, directories, and a systemd service template. No Rust toolchain required.
+This downloads the pre-built binary (checksum-verified), sets up VexVisor (upgrade manager), genesis files, system user, directories, and a systemd service. No Rust toolchain required.
 
-> Inspect before running: `curl -sSf https://vexidus.io/install-validator.sh | less`
+It also fetches the **current network flag set** ([`validator-flags.txt`](https://vexidus.io/releases/validator-flags.txt)) -- generated from the validators actually running -- and writes your `ExecStart` from it, so your node carries every consensus activation height the network is enforcing. You set only the identity flags (`--data-dir`, `--rpc-port`, `--p2p-port`, `--validator-key`, `--external-addr`).
+
+It **refuses to write a unit** if that flag set is missing or was generated for a different binary than the one just installed. A node missing a consensus flag either sits at height 0 forever or diverges and stops, so refusing to install is the safe outcome -- report it rather than hand-editing the flags.
+
+> Inspect before running: `curl -sSf https://vexidus.io/releases/install-validator.sh | less`
 
 ### What it creates
 
