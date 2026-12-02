@@ -42,7 +42,7 @@ Vexidus is a high-performance L1 blockchain secured by a production BFT consensu
 | RAM | 16 GB |
 | Storage | 200 GB NVMe SSD -- at first start the node **refuses to begin the snapshot restore unless 2.2× the snapshot archive is free** (archive + extracted state; the archive is deleted afterwards). The archive was **38.5 GB in December 2026 ⇒ ~85 GB free**, and it grows with the chain: check it with `curl -sI https://vextaris.io/releases/vexidus-snapshot-latest.tar.zst \| grep -i content-length` |
 | Network | 100 Mbps, static IP |
-| OS | Ubuntu 22.04+ / Debian 12+ (x86_64) |
+| OS | **Ubuntu 24.04 LTS or newer** (x86_64) — the published binaries need glibc 2.38+; Ubuntu 22.04 (2.35) and Debian 12 (2.36) cannot run them. Check: `ldd --version` |
 
 > One dedicated machine per validator — do **not** co-host other heavy workloads (build servers, other chains, AI/inference); resource contention causes missed blocks.
 
@@ -218,11 +218,40 @@ Auto-stake does nothing once you are registered, so it is safe to leave in place
 > ⚠️ Older versions of this guide used `vex_stake` and similar RPC calls. Those build **unsigned**
 > transactions, which the network rejects. Do not use them.
 
-### 9. Profile, commission, unjail, unstake
+### 9. Profile, commission, unjail, unstake — the operator CLI
 
-These are signed transactions from your staking account. During the beta, **contact us** for any of
-them and we will walk you through it. (The `vex_setValidatorMetadata`, `vex_setCommission`, `vex_unjail` and `vex_unstake` RPC calls in
-older versions of this guide submit unsigned transactions and are rejected by the network.)
+These are signed transactions from your staking account, made with the `vexidus` CLI and your validator
+key. The key never leaves your machine: the CLI signs locally.
+
+```bash
+# Install the CLI and check it against its published checksum
+curl -fsSL https://vextaris.io/releases/vexidus -o vexidus
+curl -fsSL https://vextaris.io/releases/vexidus.sha256 | sha256sum -c -
+sudo install -m 755 vexidus /usr/local/bin/vexidus
+
+# Your staking account (local, no network) — this is also the account we fund in step 5
+sudo vexidus wallet address --key-file /opt/vexidus/validator.key
+```
+
+Use the `Address (hex, for --from)` line as `$ME`. Every command below signs with your validator key:
+
+```bash
+ME=0x...                                   # from `wallet address`
+K="--key /opt/vexidus/validator.key"       # run with sudo: the key is readable by root/vexidus only
+
+sudo vexidus $K stake set-commission --from $ME --rate 500            # 5% (basis points, max 5000)
+sudo vexidus $K stake set-metadata   --from $ME --name "My Validator" \
+     --description "Reliable node operator" --website https://example.com
+sudo vexidus $K stake unjail         --from $ME
+sudo vexidus $K stake unstake        --from $ME --amount 1000000000000  # raw nanoVXS (1,000 VXS)
+sudo vexidus stake validator $ME                                        # read your record
+```
+
+Each command waits until the network has included the transaction and prints `✓ included in block
+#… — succeeded`, or exits with the reason it failed. Website and avatar links must be `https://`.
+
+> The unsigned `vex_setValidatorMetadata`, `vex_setCommission`, `vex_unjail` and `vex_unstake` RPC calls
+> in older versions of this guide are rejected by the network.
 
 ---
 
@@ -282,7 +311,8 @@ For validators who prefer to review binaries before applying them:
 ### Vote on upgrades (full governance mode)
 
 When the network moves to full governance mode, validators vote on proposed upgrades with a **signed**
-transaction (the unsigned `vex_voteUpgrade` RPC call is rejected). You can always inspect the active plan:
+transaction (the unsigned `vex_voteUpgrade` RPC call is rejected; the CLI's `upgrade` commands take `--key`).
+You can always inspect the active plan:
 
 ```bash
 curl -s http://localhost:9933 \
@@ -391,7 +421,7 @@ sudo systemctl start vexidus-validator
 
 ### Unstaking
 
-Unstaking is a signed transaction from your staking account — see step 9. Contact us during the beta.
+Unstaking is a signed transaction from your staking account: `vexidus --key … stake unstake` — see step 9.
 
 ### Full resync
 
@@ -421,7 +451,7 @@ as the first start). Your `validator.key` lives outside `data/` and is untouched
 | Not producing blocks | Ensure synced, staked >= 1,000 VXS, not jailed |
 | "Not enough disk for the snapshot restore" | Free space until 2.2× the snapshot archive is available (see System Requirements) |
 | Installer refuses to write the unit | The published flag set does not match the binary (usually mid-upgrade). Wait a few minutes and re-run; do not hand-edit flags |
-| Validator jailed | Contact us (unjail is a signed transaction — see step 9) |
+| Validator jailed | `sudo vexidus --key /opt/vexidus/validator.key stake unjail --from $ME` (step 9) |
 | RPC not responding | `systemctl is-active vexidus-validator` and `ss -tlnp \| grep 9933` |
 | VexVisor loop breaker | `rm /tmp/vexvisor-failures-*` to reset failure counter |
 
