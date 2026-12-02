@@ -1,6 +1,10 @@
 # Vexidus Validator Guide
 
-> 🛡️ **BETA VALIDATOR PROGRAM — BY APPLICATION (updated 2026-07).** We're onboarding a first cohort of **up to ~20 beta-testnet validators** (more slots in later waves). **Onboarding is coordinated, not self-serve** — the network recently migrated to a new BFT consensus core, so a node built from the public steps below **cannot yet auto-join the live network** (it will start, dial peers, then silently fail to sync). **Accepted operators receive the correct binary, genesis snapshot, and current bootstrap peers directly.** To apply: [application form](https://docs.google.com/forms/d/e/1FAIpQLSczUhY4F_eNL_buvMphFMPFwGkth3lxtMwB7ynirgBXX6-kCA/viewform) or email **validators@vexidus.com**. The steps below are retained for reference and will be updated when self-serve onboarding opens.
+> 🛡️ **BETA VALIDATOR PROGRAM — BY APPLICATION (updated 2026-12).** We're onboarding a first cohort of **up to ~20 beta-testnet validators**, by application: [application form](https://docs.google.com/forms/d/e/1FAIpQLSczUhY4F_eNL_buvMphFMPFwGkth3lxtMwB7ynirgBXX6-kCA/viewform) or **validators@vexidus.com**.
+>
+> The installer below sets your node up with the network's **current** configuration (the flag set generated from the running validators, the current binary, and a snapshot restore), so a node installed today follows the live chain. **Joining the active validator set** still goes through the application: accepted operators receive the testnet VXS to stake (step 5).
+>
+> **Beta terms, stated plainly:** there is **no slashing during the beta** — no economic penalty, and double-signing does not jail. These are testnet tokens with no market value.
 
 Run a validator node on the Vexidus network and earn VXS rewards for securing the chain.
 
@@ -17,9 +21,8 @@ Vexidus is a high-performance L1 blockchain secured by a production BFT consensu
 | Max active validators | 100 |
 | Block time | Consensus-paced (sub-second to low-seconds) |
 | Epoch duration | 300 seconds |
-| Jailing threshold | 50 consecutive missed blocks |
-| Jail cooldown | 5 minutes |
-| Slashing | **None** — Vexidus uses jailing, not economic penalties |
+| Slashing | **None during the beta** — no economic penalty, and double-signing does not jail |
+| Jailing | A validator that stops participating can be jailed (removed from the active set) until it unjails |
 
 ### Rewards
 
@@ -37,7 +40,7 @@ Vexidus is a high-performance L1 blockchain secured by a production BFT consensu
 |----------|------|
 | CPU | 6 cores, dedicated |
 | RAM | 16 GB |
-| Storage | 200 GB NVMe SSD -- **~38 GB must be free at first start** for the snapshot restore (archive + extracted state; the archive is deleted afterwards) |
+| Storage | 200 GB NVMe SSD -- at first start the node **refuses to begin the snapshot restore unless 2.2× the snapshot archive is free** (archive + extracted state; the archive is deleted afterwards). The archive was **38.5 GB in December 2026 ⇒ ~85 GB free**, and it grows with the chain: check it with `curl -sI https://vextaris.io/releases/vexidus-snapshot-latest.tar.zst \| grep -i content-length` |
 | Network | 100 Mbps, static IP |
 | OS | Ubuntu 22.04+ / Debian 12+ (x86_64) |
 
@@ -64,16 +67,16 @@ Vexidus is a high-performance L1 blockchain secured by a production BFT consensu
 ## Quick Install
 
 ```bash
-curl -sSf https://vexidus.io/releases/install-validator.sh | bash
+curl -sSf https://vextaris.io/releases/install-validator.sh | bash
 ```
 
 This downloads the pre-built binary (checksum-verified), sets up VexVisor (upgrade manager), genesis files, system user, directories, and a systemd service. No Rust toolchain required.
 
-It also fetches the **current network flag set** ([`validator-flags.txt`](https://vexidus.io/releases/validator-flags.txt)) -- generated from the validators actually running -- and writes your `ExecStart` from it, so your node carries every consensus activation height the network is enforcing. You set only the identity flags (`--data-dir`, `--rpc-port`, `--p2p-port`, `--validator-key`, `--external-addr`).
+It also fetches the **current network flag set** ([`validator-flags.txt`](https://vextaris.io/releases/validator-flags.txt)) -- generated from the validators actually running -- and writes your `ExecStart` from it, so your node carries every consensus activation height the network is enforcing. You set only the identity flags (`--data-dir`, `--rpc-port`, `--p2p-port`, `--validator-key`, `--external-addr`).
 
 It **refuses to write a unit** if that flag set is missing or was generated for a different binary than the one just installed. A node missing a consensus flag either sits at height 0 forever or diverges and stops, so refusing to install is the safe outcome -- report it rather than hand-editing the flags.
 
-> Inspect before running: `curl -sSf https://vexidus.io/releases/install-validator.sh | less`
+> Inspect before running: `curl -sSf https://vextaris.io/releases/install-validator.sh | less`
 
 ### What it creates
 
@@ -128,9 +131,10 @@ This prints your public key in `0x...` format (64 hex characters = 32 bytes). Yo
 The installer creates `/etc/systemd/system/vexidus-validator.service`. You need to update it with your public IP:
 
 ```bash
-# Replace the placeholder with your actual IP
-PUBLIC_IP=$(curl -sf https://ifconfig.me)
-sudo sed -i "s|REPLACE_WITH_YOUR_PUBLIC_IP|${PUBLIC_IP}|g" /etc/systemd/system/vexidus-validator.service
+# Replace the placeholder with your public IPv4 address. Force IPv4 (-4): on a dual-stack box a plain
+# request can return an IPv6 address, which is not valid inside the /ip4/ address the unit uses.
+PUBLIC_IP=$(curl -4 -sf https://ifconfig.me)
+sudo sed -i "s|/ip4/REPLACE_WITH_YOUR_PUBLIC_IP|/ip4/${PUBLIC_IP}|g" /etc/systemd/system/vexidus-validator.service
 sudo systemctl daemon-reload
 ```
 
@@ -154,7 +158,7 @@ sudo ufw enable
 Validators need a minimum of **1,000 VXS** to join the active set. During the testnet phase, we distribute VXS directly to verified validators.
 
 **To request VXS, contact us with:**
-- Your validator **public key** (from step 2)
+- Your validator **public key** (from step 2) — we fund the staking account derived from it, so you never send us a key
 - Your server **location** (city/country)
 - A brief description of your setup (specs, hosting provider)
 
@@ -177,79 +181,48 @@ Watch the logs:
 sudo journalctl -u vexidus-validator -f
 ```
 
-You should see:
-
-```
-Vexidus Blockchain Node v0.x.x
-Loading validator key from "/opt/vexidus/validator.key"
-Validator public key: 0x...
-P2P Network started successfully
-Listening on /ip4/0.0.0.0/udp/9946/quic-v1
-RPC server listening on 0.0.0.0:9933
-```
+On first start the node downloads the network snapshot (progress is logged as `📥 … GB`), verifies its
+checksum, restores it, and then catches up the remaining blocks from peers. Look for your key being loaded
+(`Validator public key: 0x…`) and, after the restore, steadily increasing `Synced to block` lines.
 
 ### 7. Wait for sync
 
-Before staking, ensure your node is fully synced:
+Before staking, make sure your node has reached the network tip:
 
 ```bash
 curl -s http://localhost:9933 \
   -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","method":"vex_getNetworkStats","params":[],"id":1}' | jq .result.blockHeight
+  -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' | jq -r .result
 ```
 
-Compare with the network height on [vexscan.io](https://vexscan.io).
+Compare with the network height on [vexscan.io](https://vexscan.io). Both should climb together with a gap of
+a few blocks at most. If the gap stays large for more than an hour, contact us with your logs.
 
 ### 8. Stake and register
 
-Once synced and you've received VXS:
+Every transaction on the network must be **signed**. Your node signs its own registration with your
+validator key: once we confirm your staking account is funded, add `--auto-stake` to the `ExecStart` in
+`/etc/systemd/system/vexidus-validator.service` (any line before the last one, ending in ` \`), then:
 
 ```bash
-curl -s http://localhost:9933 \
-  -H "Content-Type: application/json" \
-  -d '{
-    "jsonrpc": "2.0",
-    "method": "vex_stake",
-    "params": ["YOUR_STAKER_ADDRESS", "1000", "YOUR_VALIDATOR_PUBKEY_HEX"],
-    "id": 1
-  }' | jq .
+sudo systemctl daemon-reload
+sudo systemctl restart vexidus-validator
+sudo journalctl -u vexidus-validator | grep 'auto-stake'
 ```
 
-| Parameter | Description |
-|-----------|-------------|
-| `YOUR_STAKER_ADDRESS` | Account holding your VXS (hex-encoded 32 bytes) |
-| `1000` | Amount of VXS to stake (minimum 1,000) |
-| `YOUR_VALIDATOR_PUBKEY_HEX` | 64-char hex public key from step 2 |
+You should see `auto-stake: submitted Stake …`. Your validator becomes active at the next epoch boundary.
+If the log says the staker balance is too low, the funding has not arrived yet — wait and restart.
+The default stake is the minimum (1,000 VXS); `--auto-stake-amount <raw nanoVXS>` sets another amount.
+Auto-stake does nothing once you are registered, so it is safe to leave in place.
 
-### 9. Set your validator profile (optional)
+> ⚠️ Older versions of this guide used `vex_stake` and similar RPC calls. Those build **unsigned**
+> transactions, which the network rejects. Do not use them.
 
-```bash
-curl -s http://localhost:9933 \
-  -H "Content-Type: application/json" \
-  -d '{
-    "jsonrpc": "2.0",
-    "method": "vex_setValidatorMetadata",
-    "params": ["YOUR_ADDRESS", "My Validator", "Reliable node operator", "https://mysite.com", "https://mysite.com/avatar.png"],
-    "id": 1
-  }' | jq .
-```
+### 9. Profile, commission, unjail, unstake
 
-### 10. Set commission rate (optional)
-
-Commission is the percentage of delegator rewards you keep (basis points, max 5000 = 50%):
-
-```bash
-curl -s http://localhost:9933 \
-  -H "Content-Type: application/json" \
-  -d '{
-    "jsonrpc": "2.0",
-    "method": "vex_setCommission",
-    "params": ["YOUR_ADDRESS", 500],
-    "id": 1
-  }' | jq .
-```
-
-`500` = 5% commission. Default is 0%.
+These are signed transactions from your staking account. During the beta, **contact us** for any of
+them and we will walk you through it. (The `vex_setValidatorMetadata`, `vex_setCommission`, `vex_unjail` and `vex_unstake` RPC calls in
+older versions of this guide submit unsigned transactions and are rejected by the network.)
 
 ---
 
@@ -293,7 +266,7 @@ For validators who prefer to review binaries before applying them:
    ```bash
    # Get upgrade details
    UPGRADE_NAME="v0.2.0"  # from the upgrade plan
-   BINARY_URL="https://vexidus.io/releases/vexidus-node"
+   BINARY_URL="https://vextaris.io/releases/vexidus-node"
    EXPECTED_SHA="abc123..."
 
    # Download and verify
@@ -308,26 +281,14 @@ For validators who prefer to review binaries before applying them:
 
 ### Vote on upgrades (full governance mode)
 
-When the network moves to full governance mode, validators vote on proposed upgrades:
+When the network moves to full governance mode, validators vote on proposed upgrades with a **signed**
+transaction (the unsigned `vex_voteUpgrade` RPC call is rejected). You can always inspect the active plan:
 
 ```bash
-# View the active upgrade proposal
 curl -s http://localhost:9933 \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","method":"vex_getUpgradePlan","params":[],"id":1}' | jq .
-
-# Vote to approve
-curl -s http://localhost:9933 \
-  -H "Content-Type: application/json" \
-  -d '{
-    "jsonrpc":"2.0",
-    "method":"vex_voteUpgrade",
-    "params":["YOUR_ADDRESS", "v0.2.0", true],
-    "id":1
-  }' | jq .
 ```
-
-Upgrades require 67% stake-weighted approval to proceed.
 
 ### VexVisor safety features
 
@@ -415,7 +376,7 @@ If you need to update outside the VexVisor upgrade cycle:
 
 ```bash
 # Download new binary
-curl -fSL -o /tmp/vexidus-node https://vexidus.io/releases/vexidus-node
+curl -fSL -o /tmp/vexidus-node https://vextaris.io/releases/vexidus-node
 
 # Verify checksum (get expected hash from Discord or release notes)
 sha256sum /tmp/vexidus-node
@@ -430,26 +391,7 @@ sudo systemctl start vexidus-validator
 
 ### Unstaking
 
-To leave the validator set:
-
-```bash
-curl -s http://localhost:9933 \
-  -H "Content-Type: application/json" \
-  -d '{
-    "jsonrpc": "2.0",
-    "method": "vex_unstake",
-    "params": ["YOUR_ADDRESS", "1000"],
-    "id": 1
-  }' | jq .
-```
-
-After 21 days, claim your VXS:
-
-```bash
-curl -s http://localhost:9933 \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","method":"vex_claimUnstake","params":["YOUR_ADDRESS"],"id":1}' | jq .
-```
+Unstaking is a signed transaction from your staking account — see step 9. Contact us during the beta.
 
 ### Full resync
 
@@ -457,11 +399,15 @@ If your node state is corrupted:
 
 ```bash
 sudo systemctl stop vexidus-validator
-sudo rm -rf /opt/vexidus/data
+sudo cp -p /opt/vexidus/data/node_key /opt/vexidus/node_key.bak   # your P2P identity lives in data/
+sudo rm -rf /opt/vexidus/data && sudo mkdir -p /opt/vexidus/data
+sudo cp -p /opt/vexidus/node_key.bak /opt/vexidus/data/node_key
+sudo chown -R vexidus:vexidus /opt/vexidus/data
 sudo systemctl start vexidus-validator
 ```
 
-Your `validator.key` and peer identity are preserved.
+With an empty data directory the node restores from the network snapshot again (same disk requirement
+as the first start). Your `validator.key` lives outside `data/` and is untouched.
 
 ---
 
@@ -473,17 +419,11 @@ Your `validator.key` and peer identity are preserved.
 | Port already in use | `sudo lsof -i :9946` to find conflicts |
 | No peers connecting | Verify 9946/udp is open: `nc -zuv YOUR_IP 9946` from another machine |
 | Not producing blocks | Ensure synced, staked >= 1,000 VXS, not jailed |
-| Validator jailed | Wait 5 min, then: `vex_unjail` RPC call |
+| "Not enough disk for the snapshot restore" | Free space until 2.2× the snapshot archive is available (see System Requirements) |
+| Installer refuses to write the unit | The published flag set does not match the binary (usually mid-upgrade). Wait a few minutes and re-run; do not hand-edit flags |
+| Validator jailed | Contact us (unjail is a signed transaction — see step 9) |
 | RPC not responding | `systemctl is-active vexidus-validator` and `ss -tlnp \| grep 9933` |
 | VexVisor loop breaker | `rm /tmp/vexvisor-failures-*` to reset failure counter |
-
-### Unjail your validator
-
-```bash
-curl -s http://localhost:9933 \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","method":"vex_unjail","params":["YOUR_ADDRESS"],"id":1}' | jq .
-```
 
 ---
 
@@ -499,40 +439,34 @@ Testnet validators who maintain high performance earn **mainnet VXS airdrops** a
 - Peer connectivity
 - Governance participation
 
-New validators start with a performance score of 0.8 (out of 1.0). Higher scores increase your leader selection weight and reward share.
+New validators start with a performance score of 0.8 (out of 1.0). Block-proposer selection is weighted by stake.
 
 ---
 
 ## Network Bootstrap Nodes
 
-> The current bootstrap peers are provided directly to accepted beta operators. **Peer IDs rotate on network resets**, so hard-coded `/p2p/<peer-id>` values from older releases are unreliable — accepted operators use bare multiaddrs (peer IDs are discovered on connect) from the current bootstrap set.
+The current bootstrap peers are part of the published flag set ([`validator-flags.txt`](https://vextaris.io/releases/validator-flags.txt)),
+and the installer writes them into your service unit. Do not copy bootnode lists from older guides or releases — they rot.
 
 ---
 
-## CLI Reference
+## Flags
 
-```
-vexidus-node [OPTIONS]
+Your service unit has two kinds of flags:
 
-Options:
-  -d, --data-dir <PATH>           Data directory [default: ./data]
-  -v, --verbose                   Enable verbose logging
-      --rpc-port <PORT>           RPC listen port [default: 9933]
-      --p2p-port <PORT>           P2P listen port, QUIC/UDP [default: 9946]
-      --bootnodes <MULTIADDRS>    Comma-separated bootstrap peer multiaddrs
-      --validator-key <PATH>      Path to Ed25519 signing key file
-      --external-addr <MULTIADDR> Public address to advertise
-      --gas-price <N>             Base gas price in nanoVXS [default: 10]
-      --pruning <MODE>            archive (all blocks) | validator (1000 blocks) [default: archive]
-  -h, --help                      Print help
-```
+- **Identity flags** (yours): `--data-dir`, `--rpc-port`, `--p2p-port`, `--validator-key`, `--external-addr`, and optionally `--auto-stake`.
+- **Network flags** (everyone's): the rest, from [`validator-flags.txt`](https://vextaris.io/releases/validator-flags.txt). They include consensus
+  activation heights; **a node missing one of them forks off the network.** Never hand-edit them — when the network
+  changes them, re-fetch the file.
+
+`vexidus-node --help` lists every option.
 
 ---
 
 ## Links
 
 - **Explorer**: [vexscan.io](https://vexscan.io)
-- **Docs**: [docs.vexidus.io](https://docs.vexidus.io)
+- **Docs**: [docs.vextaris.io](https://docs.vextaris.io)
 - **SDK**: [github.com/vexidus-labs/vexidus-sdk](https://github.com/vexidus-labs/vexidus-sdk)
 - **Discord**: https://discord.com/invite/F4QcnKZHf2
 - **Contact**: validators@vexidus.com
