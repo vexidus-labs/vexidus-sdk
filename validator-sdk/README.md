@@ -1,6 +1,6 @@
 # Vexidus Validator SDK
 
-> 🛡️ **BETA VALIDATOR PROGRAM — BY APPLICATION.** Onboarding is **coordinated, not self-serve**: we're accepting a first cohort of **up to ~20 beta-testnet validators** (more slots later). The public setup steps below are **retained for reference but cannot currently auto-join** the live network (recent consensus-core migration — a node built from them will start, dial peers, then silently fail to sync). **Accepted operators receive the correct build, genesis, and bootstrap details directly.** Apply: [application form](https://docs.google.com/forms/d/e/1FAIpQLSczUhY4F_eNL_buvMphFMPFwGkth3lxtMwB7ynirgBXX6-kCA/viewform) or **validators@vexidus.com** — see [VALIDATOR_APPLICATION.md](./VALIDATOR_APPLICATION.md).
+> 🛡️ **PUBLIC BETA TESTNET — OPEN TO ANY OPERATOR.** The step-by-step guide is **[docs/VALIDATOR_GUIDE.md](../docs/VALIDATOR_GUIDE.md)**: one-command install, snapshot restore, faucet funding, `--auto-stake`, and the signed operator CLI. Questions: [form](https://docs.google.com/forms/d/e/1FAIpQLSczUhY4F_eNL_buvMphFMPFwGkth3lxtMwB7ynirgBXX6-kCA/viewform) or **validators@vexidus.com**.
 
 Everything you need to run a validator node and manage staking on Vexidus.
 
@@ -12,56 +12,15 @@ Everything you need to run a validator node and manage staking on Vexidus.
 
 ## Setup Guide
 
-### Requirements
+Follow **[docs/VALIDATOR_GUIDE.md](../docs/VALIDATOR_GUIDE.md)** — it is kept in step with the live network. In short:
 
-- **OS**: Ubuntu 22.04+ (or any Linux with glibc 2.35+)
-- **CPU**: 6+ cores, dedicated (no co-hosted heavy workloads — resource contention causes missed blocks)
-- **RAM**: 16 GB minimum, 32 GB recommended
-- **Disk**: 200 GB NVMe SSD
-- **Network**: 100 Mbps, static IP, port `9946/UDP` open
-
-### Install
-
-> **Coordinated onboarding (beta).** The exact binary, genesis snapshot, current bootstrap peers, and start command are provided directly to accepted beta operators — the live network's bootstrap peers and consensus wire format are not the ones in older public examples, so a self-serve join will not sync. Apply via the [application form](https://docs.google.com/forms/d/e/1FAIpQLSczUhY4F_eNL_buvMphFMPFwGkth3lxtMwB7ynirgBXX6-kCA/viewform) or **validators@vexidus.com** to receive a working setup package.
->
-> General notes:
-> - The validator signing key is 32 random bytes — generate with `openssl rand -hex 32 > validator.key && chmod 600 validator.key`. **There is no `keygen` subcommand.**
-> - Ports: `9946/UDP` (QUIC P2P) open inbound; `9933/TCP` (RPC) firewalled to localhost / trusted IPs only.
-
-### systemd Service
-
-```ini
-[Unit]
-Description=Vexidus Validator Node
-After=network.target
-
-[Service]
-Type=simple
-User=vexidus
-ExecStart=/opt/vexidus/bin/vexidus-node \
-  --data-dir /opt/vexidus/data \
-  --rpc-port 9933 \
-  --p2p-port 9946 \
-  --bootnodes <current-bootstrap-peers-provided-to-accepted-operators> \
-  --validator-key /opt/vexidus/keys/validator.key
-Restart=on-failure
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
-
-### Register as Validator
-
-```bash
-vexidus validator register \
-  --from <your-pubkey> \
-  --stake 10000000000000 \
-  --commission 1000 \
-  --rpc http://localhost:9933
-```
-
-Minimum stake: 1,000 VXS. Commission: basis points (1000 = 10%).
+- **OS:** Ubuntu 24.04 LTS or newer (the published binaries need glibc 2.38+).
+- **Hardware:** 6 dedicated cores, 16 GB RAM, 200 GB NVMe; at first start ~85 GB must be free for the snapshot restore.
+- **Install:** `curl -sSf https://vextaris.io/releases/install-validator.sh | bash` — writes the service unit from the
+  network's published flag set (bootstrap peers included). Do not assemble a unit by hand.
+- **Key:** `openssl rand -hex 32 > validator.key && chmod 600 validator.key` (there is no `keygen` subcommand).
+- **Register:** fund the staking account derived from your key (≥ 1,001 VXS, faucet at vexswap.xyz), then add
+  `--auto-stake` to the unit and restart. Every operator action after that is a signed `vexidus --key … stake …` command.
 
 ## Staking SDK
 
@@ -89,16 +48,20 @@ let bundle = BundleBuilder::new()
 client.submit_bundle(&bundle).await?;
 ```
 
-## Staking Operations
+## Staking Operations (CLI)
 
-| Operation | CLI | Description |
-|-----------|-----|-------------|
-| Register | `validator register` | Join the validator set |
-| Delegate | `validator delegate` | Stake tokens to a validator |
-| Undelegate | `validator undelegate` | Begin 21-day unbonding |
-| Claim Rewards | `validator claim-rewards` | Withdraw pending rewards |
-| Set Commission | `validator set-commission` | Update commission rate (7-day cooldown) |
-| Set Metadata | `validator set-metadata` | Update name, description, website |
+All are signed transactions: `vexidus --key <key-file> stake <command> --from <your staking address> …`.
+Unsigned RPC calls such as `vex_stake` are refused by the network.
+
+| Operation | Command | Notes |
+|-----------|---------|-------|
+| Register | node `--auto-stake` | Minimum 1,000 VXS (+1 VXS fees) |
+| Delegate | `stake delegate` | Stake to a validator's pool |
+| Undelegate | `stake undelegate` | Starts 21-day unbonding |
+| Unstake | `stake unstake` | Starts 21-day unbonding; funds return automatically |
+| Set commission | `stake set-commission` | Basis points, max 5000; 50,400-block cooldown |
+| Set metadata | `stake set-metadata` | Name, description, `https://` website |
+| Unjail | `stake unjail` | |
 
 ## Network Parameters
 
@@ -107,11 +70,14 @@ client.submit_bundle(&bundle).await?;
 | Minimum stake | 1,000 VXS |
 | Unbonding period | 21 days |
 | Commission range | 0–50% |
-| Commission cooldown | 7 days |
-| Reward split | 85% validator / 15% Foundation |
+| Commission cooldown | 50,400 blocks |
+| Epoch | 1,800 blocks |
+| Reward split | 85% validators / 15% Foundation |
 | Fee split | 80% proposer / 20% Foundation |
-| Jailing | Escalating: 1h → 24h → 7d → 30d → permanent |
+| Slashing / jailing | No slashing during the beta; double-signing does not jail |
 
 ## Seed Nodes
 
-> Bootstrap peers are provided directly to accepted beta operators. **Peer IDs rotate on network resets**, so any hard-coded `/p2p/<peer-id>` values in older examples are unreliable — accepted operators use bare multiaddrs (peer IDs are discovered on connect) from the current bootstrap set.
+The current bootstrap peers ship in the published flag set,
+[`validator-flags.txt`](https://vextaris.io/releases/validator-flags.txt), and the installer writes them into your unit.
+Do not copy peer lists from older examples — they rot.

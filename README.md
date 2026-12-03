@@ -4,7 +4,7 @@ Official SDKs for building on the Vexidus blockchain.
 
 Vexidus is a next-generation Layer 1 blockchain with native token standards, an on-chain DEX, post-quantum security, and intent-based transactions — no smart contracts required.
 
-> 🛡️ **Running a validator? Beta program — by application.** We're onboarding a first cohort of **up to ~20 beta-testnet validators** (more slots in later waves). Onboarding is **coordinated, not self-serve**: the network is completing a consensus-core upgrade, so a node built from the public setup steps cannot yet auto-join — accepted operators receive the correct build, genesis, and bootstrap details directly. **Apply:** [application form](https://docs.google.com/forms/d/e/1FAIpQLSczUhY4F_eNL_buvMphFMPFwGkth3lxtMwB7ynirgBXX6-kCA/viewform) or email **validators@vexidus.com**. See the [Validator SDK](./validator-sdk/).
+> 🛡️ **Running a validator? The public beta testnet is open to any operator.** Install with one command, fund your staking account from the faucet, and stake — see the [Validator Guide](./docs/VALIDATOR_GUIDE.md). Questions or a faster start: [form](https://docs.google.com/forms/d/e/1FAIpQLSczUhY4F_eNL_buvMphFMPFwGkth3lxtMwB7ynirgBXX6-kCA/viewform) or **validators@vexidus.com**.
 
 ## SDKs
 
@@ -12,7 +12,7 @@ Vexidus is a next-generation Layer 1 blockchain with native token standards, an 
 |-----|-------------|--------|
 | [Wallet SDK](./wallet-sdk/) | Key generation, transaction signing, balance queries, bundle construction | Live |
 | [DEX SDK](./dex-sdk/) | AMM pool interaction, swap quotes, liquidity management | Live |
-| [Validator SDK](./validator-sdk/) | Node setup, staking, delegation, validator management | Beta (by application) |
+| [Validator SDK](./validator-sdk/) | Node setup, staking, delegation, validator management | Public beta |
 | [IntentVM](./intentvm/) | Natural language intent parsing, atomic multi-operation transactions (U.S. Patent App. 19/571,463) | Live |
 | [Vexcel SDK](./vexcel-sdk/) | Attestation DAG — anchor data, verify proofs, query attestations | Live |
 

@@ -1,14 +1,11 @@
 # Vexidus Beta Validator — Application
 
-We are onboarding a first cohort of **up to ~20 beta-testnet validators**, with more
-slots opening in later waves. Onboarding is **coordinated and application-only** — the
-network is completing a consensus-core upgrade, so a node built from the public setup
-steps cannot yet auto-join. **Accepted operators receive the correct binary, genesis
-snapshot, and current bootstrap peers directly.**
+The public beta testnet is **open to any operator**: the
+[Validator Guide](../docs/VALIDATOR_GUIDE.md) takes you from install to an active validator with no application.
 
-Selection favors **geographic diversity** (we balance the validator set across regions
-for low-latency consensus), demonstrated **operational discipline**, and a **dedicated**
-server that meets the requirements below.
+This form is **optional**. Fill it in if you want help with your setup, faster funding than the faucet allows, or to be
+considered for later programmes (mainnet launch, rewards). We favour **geographic diversity**, demonstrated
+**operational discipline**, and a **dedicated** server that meets the requirements below.
 
 ## How to apply
 
@@ -30,7 +27,7 @@ server that meets the requirements below.
 | RAM | 16 GB | 32 GB |
 | Storage | 200 GB **NVMe SSD** | 500 GB NVMe SSD |
 | Network | Static public IPv4, 100 Mbps+, low latency | 1 Gbps, low latency |
-| OS | Ubuntu 22.04+ LTS (x86_64) | Ubuntu 24.04 LTS |
+| OS | Ubuntu 24.04 LTS or newer (x86_64; the binaries need glibc 2.38+) | Ubuntu 24.04 LTS |
 
 **Required open port:** `9946/UDP` (QUIC P2P) inbound. RPC (`9933/TCP`) must be
 firewalled to localhost / trusted IPs only.

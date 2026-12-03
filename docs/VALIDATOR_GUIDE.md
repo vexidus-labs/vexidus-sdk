@@ -1,8 +1,11 @@
 # Vexidus Validator Guide
 
-> 🛡️ **BETA VALIDATOR PROGRAM — BY APPLICATION (updated 2026-12).** We're onboarding a first cohort of **up to ~20 beta-testnet validators**, by application: [application form](https://docs.google.com/forms/d/e/1FAIpQLSczUhY4F_eNL_buvMphFMPFwGkth3lxtMwB7ynirgBXX6-kCA/viewform) or **validators@vexidus.com**.
+> 🛡️ **PUBLIC BETA TESTNET — OPEN TO ANY OPERATOR (updated 2026-12).** Install a node, fund your staking account from the
+> faucet, and stake: no application needed. If you want help, a faster start, or to tell us about your setup, use the
+> [form](https://docs.google.com/forms/d/e/1FAIpQLSczUhY4F_eNL_buvMphFMPFwGkth3lxtMwB7ynirgBXX6-kCA/viewform) or **validators@vexidus.com**.
 >
-> The installer below sets your node up with the network's **current** configuration (the flag set generated from the running validators, the current binary, and a snapshot restore), so a node installed today follows the live chain. **Joining the active validator set** still goes through the application: accepted operators receive the testnet VXS to stake (step 5).
+> The installer below sets your node up with the network's **current** configuration (the flag set generated from the
+> running validators, the current binary, and a snapshot restore), so a node installed today follows the live chain.
 >
 > **Beta terms, stated plainly:** there is **no slashing during the beta** — no economic penalty, and double-signing does not jail. These are testnet tokens with no market value.
 
@@ -153,20 +156,31 @@ sudo ufw deny 9933/tcp
 sudo ufw enable
 ```
 
-### 5. Request testnet VXS
+### 5. Fund your staking account
 
-Validators need a minimum of **1,000 VXS** to join the active set. During the testnet phase, we distribute VXS directly to verified validators.
+Your staking account is derived from your validator key. Find it (local, no network — install the CLI first, see step 9):
 
-**To request VXS, contact us with:**
-- Your validator **public key** (from step 2) — we fund the staking account derived from it, so you never send us a key
-- Your server **location** (city/country)
-- A brief description of your setup (specs, hosting provider)
+```bash
+sudo vexidus wallet address --key-file /opt/vexidus/validator.key
+```
 
-**Contact channels:**
-- Email: **validators@vexidus.com**
-- Discord: **https://discord.com/invite/F4QcnKZHf2**
+Registration needs **1,001 VXS** in that account: the 1,000 VXS minimum stake plus 1 VXS for fees.
 
-We review requests and send the staking amount within 24 hours. This process lets us monitor network health and onboard validators at a sustainable pace.
+- **Faucet:** [vexswap.xyz](https://vexswap.xyz) — paste the `Address (hex, for --from)` line. It pays **100 VXS per
+  request**, at most once per hour per address and per network, and there is a network-wide daily limit. Eleven
+  requests (about 11 hours) fund one validator.
+- **Faster, or if the faucet's daily limit is reached:** email **validators@vexidus.com** with your validator
+  **public key** (never the key file) and your server location, or join the
+  [Discord](https://discord.com/invite/F4QcnKZHf2).
+
+Check the balance:
+
+```bash
+curl -s https://testnet.vextaris.io -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","method":"vex_getBalance","params":["YOUR_STAKING_ADDRESS","VXS"],"id":1}' | jq -r .result
+```
+
+The result is in raw units (1 VXS = 1,000,000,000).
 
 ### 6. Start your node
 
@@ -201,7 +215,7 @@ a few blocks at most. If the gap stays large for more than an hour, contact us w
 ### 8. Stake and register
 
 Every transaction on the network must be **signed**. Your node signs its own registration with your
-validator key: once we confirm your staking account is funded, add `--auto-stake` to the `ExecStart` in
+validator key: once your staking account holds at least 1,001 VXS (step 5), add `--auto-stake` to the `ExecStart` in
 `/etc/systemd/system/vexidus-validator.service` (any line before the last one, ending in ` \`), then:
 
 ```bash
@@ -211,7 +225,7 @@ sudo journalctl -u vexidus-validator | grep 'auto-stake'
 ```
 
 You should see `auto-stake: submitted Stake …`. Your validator becomes active at the next epoch boundary.
-If the log says the staker balance is too low, the funding has not arrived yet — wait and restart.
+If the log says the staker balance is too low, top the account up (step 5) and restart.
 The default stake is the minimum (1,000 VXS); `--auto-stake-amount <raw nanoVXS>` sets another amount.
 Auto-stake does nothing once you are registered, so it is safe to leave in place.
 
@@ -229,7 +243,7 @@ curl -fsSL https://vextaris.io/releases/vexidus -o vexidus
 curl -fsSL https://vextaris.io/releases/vexidus.sha256 | sha256sum -c -
 sudo install -m 755 vexidus /usr/local/bin/vexidus
 
-# Your staking account (local, no network) — this is also the account we fund in step 5
+# Your staking account (local, no network) — the same account you funded in step 5
 sudo vexidus wallet address --key-file /opt/vexidus/validator.key
 ```
 
