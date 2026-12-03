@@ -54,7 +54,7 @@ let bundle = BundleBuilder::new()
 ```rust
 use vexidus_sdk::DexClient;
 
-let dex = DexClient::new("https://testnet.vexidus.io");
+let dex = DexClient::new("https://testnet.vextaris.io");
 let quote = dex.get_swap_quote(pool_id, token_in, amount_in).await?;
 println!("Output: {} (price impact: {}%)", quote.amount_out, quote.price_impact);
 ```
@@ -75,12 +75,12 @@ let bundle = IntentBuilder::new()
 
 | Resource | URL |
 |----------|-----|
-| Testnet RPC | `https://testnet.vexidus.io` |
+| Testnet RPC | `https://testnet.vextaris.io` |
 | Block Explorer | [vexscan.io](https://vexscan.io) |
 | Wallet | [wallet.vexspark.com](https://wallet.vexspark.com) |
 | DEX | [vexidex.com](https://vexidex.com) |
 | Faucet | [vexswap.xyz](https://vexswap.xyz) |
-| Documentation | [docs.vexidus.io](https://docs.vexidus.io) |
+| Documentation | [docs.vextaris.io](https://docs.vextaris.io) |
 | Developer Studio | [vexforge.xyz](https://vexforge.xyz) |
 
 ## Key Features
@@ -111,6 +111,6 @@ Apache 2.0 — see [LICENSE](./LICENSE)
 
 ## Links
 
-- [Vexidus Documentation](https://docs.vexidus.io)
+- [Vexidus Documentation](https://docs.vextaris.io)
 - [GitHub Organization](https://github.com/vexidus-labs)
 - [X (Twitter)](https://x.com/vexiduslabs)

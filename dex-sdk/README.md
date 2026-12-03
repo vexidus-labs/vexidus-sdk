@@ -14,7 +14,7 @@ Interact with VexiDEX — the native on-chain AMM on Vexidus.
 ```rust
 use vexidus_sdk::{DexClient, BundleBuilder, WalletKeypair};
 
-let dex = DexClient::new("https://testnet.vexidus.io");
+let dex = DexClient::new("https://testnet.vextaris.io");
 
 // List available pools
 let pools = dex.get_pools().await?;

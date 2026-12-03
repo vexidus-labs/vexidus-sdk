@@ -72,7 +72,7 @@ use vexidus_sdk::{ValidatorClient, ValidatorKeypair, ValidatorConfig};
 let keypair = ValidatorKeypair::from_file("validator-key.json")?;
 
 // Connect
-let client = ValidatorClient::new("https://testnet.vexidus.io");
+let client = ValidatorClient::new("https://testnet.vextaris.io");
 
 // Check validator status
 let status = client.get_validator(&keypair.public_key()).await?;

@@ -13,7 +13,7 @@ const HTTP_TIMEOUT: Duration = Duration::from_secs(10);
 /// ```rust,no_run
 /// use vexcel_sdk::VexcelClient;
 ///
-/// let client = VexcelClient::new("https://testnet.vexidus.io");
+/// let client = VexcelClient::new("https://testnet.vextaris.io");
 /// let dag = client.get_block_dag(150000).unwrap();
 /// println!("Attestations: {}", dag.attestation_count);
 /// ```

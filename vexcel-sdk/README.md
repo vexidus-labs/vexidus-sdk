@@ -16,7 +16,7 @@ vexcel-sdk = "1.0"
 ```rust
 use vexcel_sdk::{VexcelClient, check_state_agreement, is_dag_height};
 
-let client = VexcelClient::new("https://testnet.vexidus.io");
+let client = VexcelClient::new("https://testnet.vextaris.io");
 
 // Get the DAG structure at a height
 let dag = client.get_block_dag(150000)?;
@@ -64,5 +64,5 @@ See [NOTICE](./NOTICE) for details.
 ## Links
 
 - **Website**: https://vexcel.xyz
-- **Documentation**: https://docs.vexidus.io/architecture/hypersync#vexcel--adaptive-attestation-dag
-- **Vexidus Blockchain**: https://vexidus.io
+- **Documentation**: https://docs.vextaris.io
+- **Vexidus Blockchain**: https://vextaris.io

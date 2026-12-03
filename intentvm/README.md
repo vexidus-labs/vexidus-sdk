@@ -75,7 +75,7 @@ let bundle = IntentBuilder::new()
     .build();
 
 // Submit
-let client = WalletClient::new("https://testnet.vexidus.io");
+let client = WalletClient::new("https://testnet.vextaris.io");
 let result = client.submit_bundle(&bundle).await?;
 println!("Intent executed: {}", result.hash);
 ```

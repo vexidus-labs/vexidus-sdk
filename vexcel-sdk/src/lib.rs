@@ -13,7 +13,7 @@
 //! ```rust,no_run
 //! use vexcel_sdk::VexcelClient;
 //!
-//! let client = VexcelClient::new("https://testnet.vexidus.io");
+//! let client = VexcelClient::new("https://testnet.vextaris.io");
 //!
 //! // Get the full DAG structure at a block height
 //! let dag = client.get_block_dag(150000).unwrap();

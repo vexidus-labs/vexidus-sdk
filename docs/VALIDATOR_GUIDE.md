@@ -20,7 +20,7 @@ Vexidus is a high-performance L1 blockchain secured by a production BFT consensu
 | Unbonding period | 21 days |
 | Max active validators | 100 |
 | Block time | Consensus-paced (sub-second to low-seconds) |
-| Epoch duration | 300 seconds |
+| Epoch duration | 1,800 blocks (roughly 10–15 minutes at current block times) |
 | Slashing | **None during the beta** — no economic penalty, and double-signing does not jail |
 | Jailing | A validator that stops participating can be jailed (removed from the active set) until it unjails |
 

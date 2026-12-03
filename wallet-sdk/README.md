@@ -21,7 +21,7 @@ println!("Native:  {}", wallet.vx_address());   // Vx0QmR7...
 println!("EVM:     {}", wallet.evm_address());   // 0x3cc75a...
 
 // Connect to testnet
-let client = WalletClient::new("https://testnet.vexidus.io");
+let client = WalletClient::new("https://testnet.vextaris.io");
 
 // Check balance
 let balance = client.get_balance(&wallet.address()).await?;
@@ -70,7 +70,7 @@ Both formats map to the same account on-chain.
 The `WalletClient` wraps the Vexidus JSON-RPC API:
 
 ```rust
-let client = WalletClient::new("https://testnet.vexidus.io");
+let client = WalletClient::new("https://testnet.vextaris.io");
 
 // Account
 client.get_balance(&addr).await?;
