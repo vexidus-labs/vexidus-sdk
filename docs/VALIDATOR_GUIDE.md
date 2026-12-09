@@ -144,6 +144,11 @@ sudo systemctl daemon-reload
 ### 4. Configure your firewall
 
 ```bash
+# Keep SSH open FIRST — ufw denies all incoming by default, so enabling it without
+# this rule locks you out of your own server at the next login.
+# (Moved SSH off port 22? Allow that port instead.)
+sudo ufw allow OpenSSH
+
 # Allow P2P traffic (required for consensus)
 sudo ufw allow 9946/udp
 
@@ -197,7 +202,8 @@ sudo journalctl -u vexidus-validator -f
 
 On first start the node downloads the network snapshot (progress is logged as `📥 … GB`), verifies its
 checksum, restores it, and then catches up the remaining blocks from peers. Look for your key being loaded
-(`Validator public key: 0x…`) and, after the restore, steadily increasing `Synced to block` lines.
+(`Validator public key: 0x…`) and, after the restore, steadily increasing
+`⏬ Malachite catch-up: committed #… via engine` lines until the node reaches the tip.
 
 ### 7. Wait for sync
 
