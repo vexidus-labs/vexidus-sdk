@@ -230,8 +230,34 @@ sudo systemctl restart vexidus-validator
 sudo journalctl -u vexidus-validator | grep 'auto-stake'
 ```
 
-You should see `auto-stake: submitted Stake …`. Your validator becomes active at the next epoch boundary.
-If the log says the staker balance is too low, top the account up (step 5) and restart.
+You should see `auto-stake: submitted Stake …`.
+
+**Auto-stake runs once, about 30 seconds after the node starts, and does not retry.** It reads your balance from
+your own node, so the funds must have arrived *and* the node must have reached the tip (step 7). If you added
+`--auto-stake` before the account was funded, or while the node was still restoring the snapshot or catching up,
+the log says:
+
+```
+auto-stake: staker 0x… balance … < needed 1001000000000 (stake+fee). Fund it, then restart.
+```
+
+and nothing is registered. Once the balance shows at least 1,001 VXS (step 5) and the node is at the tip (step 7),
+restart the node so auto-stake runs again:
+
+```bash
+sudo systemctl restart vexidus-validator
+```
+
+`submitted` means your node sent the transaction, not that you are registered. Confirm it with your staking address
+(the `Address (hex, for --from)` line from step 5):
+
+```bash
+curl -s http://localhost:9933 -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","method":"vex_getValidator","params":["YOUR_STAKING_ADDRESS"],"id":1}' | jq '.result | {state, total_stake}'
+```
+
+`"state": "PendingActive"` means you are registered. Your validator becomes `"Active"` at the next epoch boundary
+(every 1,800 blocks, roughly 10 minutes).
 The default stake is the minimum (1,000 VXS); `--auto-stake-amount <raw nanoVXS>` sets another amount.
 Auto-stake does nothing once you are registered, so it is safe to leave in place.
 
